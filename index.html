@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirrorly tarot demo</title>
+<meta name="claude:search" content="A clickable phone prototype of Mirrorly, a social tarot app. It opens on today's fortune and a full three-card tarot reading with shuffle, cut, reversed cards and topic or free-text questions, in English or Chinese, paired readings with a fixed bond card, check-in streaks and rewards, shareable story cards, a reading journal, language and profile settings. Minimal bright interface with iridescent pink, violet and cyan gradients and animated icons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE social and playful, minimal and bright, with a psychedelic glow
+   IDEA a holographic tarot deck you pass between friends
+   PICTURE the phone itself: iridescent cards, glowing orb, lively gradient icons
+   COLOUR soft white ground, pink to violet to cyan iridescence, lime spark for social moments
+   TYPE Outfit throughout, heavy for titles
+   LAYOUT one phone centred on desktop; full screen on a real phone */
+:root{color-scheme:light;--bg:#f8f6fd;--s1:#ffffff;--s2:#f0ecf8;--line:#e7e1f1;--ink:#1c1530;--mut:#726a86;--pink:#ff5fa2;--vio:#8b5cff;--cyan:#38d9ff;--lime:#2fd49a;--grad:linear-gradient(120deg,#ff5fa2,#8b5cff 52%,#38d9ff)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden;display:grid;place-items:center}
+body::before{content:"";position:fixed;inset:-20%;background:radial-gradient(circle at 25% 30%,#ff5fa22a,transparent 35%),radial-gradient(circle at 75% 70%,#38d9ff2b,transparent 35%),radial-gradient(circle at 60% 20%,#8b5cff33,transparent 40%);filter:blur(30px);z-index:-1}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.phone{width:400px;height:min(860px,calc(100svh - 32px));min-height:620px;border-radius:52px;background:#fff;padding:10px;box-shadow:0 0 0 1.5px #e2dcef,0 30px 80px #8b5cff2e}
+.screen{position:relative;height:100%;border-radius:42px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.status{display:flex;justify-content:space-between;align-items:center;padding:14px 30px 4px;font-size:14px;font-weight:600;position:relative;z-index:45}
+.status i{display:inline-block;width:22px;height:11px;border:1.5px solid var(--ink);border-radius:3px;position:relative;vertical-align:middle;margin-left:4px}
+.status i::after{content:"";position:absolute;inset:1.5px;right:5px;background:var(--ink);border-radius:1px}
+.view{flex:1;overflow-y:auto;padding:6px 20px 28px;scrollbar-width:none}
+.view::-webkit-scrollbar,.sheet::-webkit-scrollbar,.hs::-webkit-scrollbar{display:none}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:#ffffffee;border-top:1px solid var(--line);padding:6px 6px 20px}
+.tabs button{display:grid;justify-items:center;gap:3px;font-size:11.5px;color:var(--mut);padding:6px 0;min-height:48px}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600}
+.tabs svg{width:28px;height:28px;overflow:visible}
+.tabs button[aria-selected=true] svg{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.spin{transform-origin:12px 12px;animation:spin 10s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.beat{transform-origin:12px 13px;animation:beat 1.4s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.18)}}
+.wink{transform-origin:12px 10px;animation:wink 3s infinite}
+@keyframes wink{94%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 16px}
+h2{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em}
+h3{font-size:22px;line-height:1.15;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:14.5px;margin:0}
+.hl{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--s2);white-space:nowrap}
+.pill svg{width:16px;height:16px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.chip{padding:8px 15px;border-radius:999px;background:var(--s2);font-size:14.5px;min-height:40px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--grad);color:#fff;font-weight:600}
+.btn{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;min-height:52px;border-radius:16px;background:var(--grad);color:#fff;font-weight:700;margin-top:12px;font-size:16px;box-shadow:0 8px 24px #8b5cff40}
+.btn.ghost{background:var(--s2);color:var(--ink);box-shadow:none;font-weight:600}
+.btn.lime{background:linear-gradient(120deg,#c8ff5a,#5ef0c8);color:#14101c;box-shadow:0 8px 24px #5ef0c840}
+.btn svg{width:20px;height:20px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 .btn{margin-top:10px}
+.card{background:var(--s1);border-radius:22px;padding:18px;margin-top:14px;box-shadow:0 2px 14px #8b5cff12}
+.table{position:relative;height:260px;margin:6px -20px 0;display:grid;place-items:center}
+.orb{position:absolute;width:230px;height:230px;border-radius:50%;background:conic-gradient(from 0deg,#ff5fa2,#8b5cff,#38d9ff,#c8ff5a,#ff5fa2);filter:blur(46px);opacity:.38;animation:spin 14s linear infinite}
+.deck{position:relative;width:132px;height:220px}
+.deck svg{position:absolute;inset:0;width:100%;height:100%}
+.deck svg:nth-child(1){transform:rotate(-6deg)}.deck svg:nth-child(2){transform:rotate(5deg)}
+.deck.shuffle svg:nth-child(1){animation:sh1 .5s 2}
+.deck.shuffle svg:nth-child(2){animation:sh2 .5s 2}
+@keyframes sh1{50%{transform:translateX(-64px) rotate(-14deg)}}
+@keyframes sh2{50%{transform:translateX(64px) rotate(14deg)}}
+.fan{position:relative;width:100%;height:250px}
+.fan button{position:absolute;left:50%;bottom:16px;width:100px;height:166px;margin-left:-50px;transform-origin:50% 120%;transition:translate .2s}
+.fan button:hover{translate:0 -12px}
+.fan button svg{width:100%;height:100%}
+.flip{width:156px;height:260px;perspective:900px;margin:4px auto 0;position:relative}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip svg{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden}
+.flip svg.face{transform:rotateY(180deg)}
+.glow{filter:drop-shadow(0 10px 30px #8b5cff66)}
+.kw{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.kw span{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--s2);color:var(--mut)}
+.ai{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.ai svg{width:16px;height:16px}
+.typed{margin:0 0 6px;min-height:3em;font-size:16px}
+.box{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;font-size:15.5px}
+.box b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.feel{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px}
+.feel div{display:flex;gap:6px}
+.feel button{padding:7px 12px;border-radius:999px;background:var(--s2);font-size:13.5px;min-height:36px}
+.feel button[aria-pressed=true]{background:var(--grad);color:#fff;font-weight:600}
+.ask{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;text-align:left;width:100%;box-shadow:0 2px 14px #8b5cff12;background:var(--s1);border-radius:22px;padding:16px;margin-top:14px}
+.ask .ic{width:48px;height:48px;border-radius:16px;background:var(--s2);display:grid;place-items:center}
+.ask .ic svg{width:28px;height:28px}
+.ask b{display:block;font-size:16.5px}
+.chev{width:20px;height:20px;stroke:var(--mut);fill:none;stroke-width:2}
+.link{color:var(--mut);text-decoration:underline;font-size:14px;padding:10px 0;min-height:40px;display:block;margin:6px auto 0}
+.hero{position:relative;overflow:hidden;box-shadow:0 2px 14px #8b5cff12;background:var(--s1);border-radius:24px;padding:18px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.hero::before{content:"";position:absolute;width:180px;height:180px;right:-40px;top:-60px;border-radius:50%;background:var(--grad);filter:blur(50px);opacity:.35}
+.hero>*{position:relative}
+.pair{display:flex;align-items:flex-end}
+.pair svg{width:62px;height:104px}
+.pair svg:first-child{transform:rotate(-8deg)}
+.pair svg+svg{margin-left:-16px;transform:rotate(8deg)}
+.av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;flex:none;position:relative}
+.av .dot{position:absolute;right:0;bottom:2px;width:14px;height:14px;border-radius:50%;background:var(--lime);border:3px solid var(--bg)}
+.hs{display:flex;gap:14px;overflow-x:auto;margin:12px -20px 0;padding:4px 20px 4px;scrollbar-width:none}
+.hs button{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--mut);flex:none;width:64px}
+.hs .add{width:56px;height:56px;border-radius:50%;border:1.5px dashed var(--mut);display:grid;place-items:center;font-size:26px;color:var(--ink)}
+.hs button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.hs button[aria-pressed=true] .av{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--lime)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:24px 0 4px}
+.sec h4{margin:0;font-size:18px;font-weight:700}
+.sec small{color:var(--mut);font-size:13px}
+.field{display:grid;gap:6px;margin-top:16px;font-size:14px;color:var(--mut)}
+.field input,.field textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:50px;resize:none}
+.msg{background:var(--s2);border-radius:18px 18px 18px 6px;padding:12px 14px;margin-top:12px;font-size:15px}
+.msg small{display:block;color:var(--cyan);margin-top:6px;font-size:13px}
+.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:24px 1fr;gap:10px;font-size:15.5px;color:var(--mut)}
+.steps li::before{content:"";width:14px;height:14px;margin-top:5px;border-radius:50%;border:2px solid var(--line)}
+.steps li.done{color:var(--ink)}
+.steps li.done::before{background:var(--lime);border-color:var(--lime)}
+.steps li.now::before{border-color:var(--lime);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #c8ff5a33}}
+.score{font-size:60px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.item svg.mini{width:44px;height:74px}
+.item b{display:block;font-size:16px}
+.item span{font-size:13.5px;color:var(--mut)}
+.soon{display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 2px 14px #8b5cff12;background:var(--s1);border-radius:20px;padding:14px 16px;margin-top:14px}
+.soon b{display:block}
+.mini-btn{padding:8px 14px;border-radius:999px;background:var(--s2);font-size:14px;font-weight:600;white-space:nowrap;min-height:40px}
+.mini-btn.on{background:var(--lime);color:#fff}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px;color:var(--mut)}
+.week div{display:grid;gap:5px;justify-items:center}
+.week i{width:32px;height:46px;border-radius:8px;background:var(--s2)}
+.week i.on{background:var(--grad)}
+.week i.duo{background:linear-gradient(135deg,#ff5fa2 50%,#c8ff5a 50%)}
+.week .t{color:var(--ink);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stats div{box-shadow:0 2px 14px #8b5cff12;background:var(--s1);border-radius:18px;padding:12px}
+.stats b{display:block;font-size:24px;line-height:1.1;font-weight:800}
+.stats span{font-size:12.5px;color:var(--mut)}
+.set{box-shadow:0 2px 14px #8b5cff12;background:var(--s1);border-radius:20px;padding:4px 16px;margin-top:14px}
+.set>div,.set>button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:56px;border-bottom:1px solid var(--line);text-align:left}
+.set>:last-child{border-bottom:0}
+.set small{color:var(--mut);font-size:14px;white-space:nowrap}
+.lbl{display:flex;align-items:center;gap:12px}
+.lbl .ic{width:34px;height:34px;border-radius:11px;background:var(--s2);display:grid;place-items:center;flex:none}
+.lbl .ic svg{width:20px;height:20px}
+.sw{width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:.2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw[aria-checked=true]{background:var(--lime)}
+.sw[aria-checked=true]::after{left:23px}
+.seg{display:flex;background:var(--s2);border-radius:12px;padding:3px}
+.seg button{padding:6px 9px;border-radius:9px;font-size:13px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 4px #1c153022}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--grad);color:#fff;font-weight:700;white-space:nowrap}
+.sheet{position:absolute;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column;padding:52px 20px 28px;overflow-y:auto;transform:translateY(100%);transition:transform .35s ease;visibility:hidden;scrollbar-width:none}
+.sheet.open{transform:none;visibility:visible}
+.sheet .x{position:sticky;top:0;align-self:flex-end;width:40px;height:40px;border-radius:50%;background:var(--s2);font-size:22px;line-height:1;z-index:2;flex:none}
+.browser{background:#f1eef7;border:1px solid var(--line);color:#17131f;border-radius:20px;overflow:hidden;margin-top:10px}
+.browser .bar{background:#e6e2ee;padding:9px 12px;font-size:12.5px;display:flex;gap:8px;align-items:center}
+.browser .bar span{flex:1;background:#fff;border-radius:8px;padding:4px 10px;color:#6b6478;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.browser .bd{padding:18px}
+.browser h4{font-size:24px;line-height:1.1;margin:0 0 6px;font-weight:800}
+.browser .fan{height:200px}
+.browser .fan button{width:84px;height:140px;margin-left:-42px}
+.story{aspect-ratio:9/16;width:100%;max-width:280px;margin:6px auto 0;border-radius:26px;padding:22px 18px;background:radial-gradient(circle at 20% 10%,#ff5fa2,transparent 50%),radial-gradient(circle at 90% 60%,#38d9ff,transparent 50%),radial-gradient(circle at 30% 90%,#c05cff,transparent 55%),#7a5cff;color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;box-shadow:0 20px 50px #8b5cff55;flex:none}
+.story .names{font-size:28px;line-height:1;font-weight:800;letter-spacing:-.02em}
+.story .pair svg{width:76px;height:126px}
+.story q{font-size:17px;line-height:1.3;quotes:none;font-weight:500}
+.story .foot{margin-top:auto;font-size:12.5px;color:#ffffffcc}
+.share{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.share button{background:var(--s2);border-radius:14px;padding:10px 4px;font-size:13.5px;min-height:64px;display:grid;justify-items:center;gap:4px}
+.share svg{width:22px;height:22px}
+.spread{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;text-align:center;font-size:13px;color:var(--mut)}
+.spread .flip{width:100%;height:auto;aspect-ratio:3/5;margin:0 0 6px}
+.push{position:absolute;left:10px;right:10px;top:8px;z-index:50;background:#ffffffeb;box-shadow:0 10px 30px #1c153026;backdrop-filter:blur(12px);border-radius:20px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;transform:translateY(-140%);transition:transform .4s cubic-bezier(.3,1.3,.5,1);font-size:14px}
+.push.on{transform:none}
+.appic{width:38px;height:38px;border-radius:10px;background:var(--grad);display:grid;place-items:center}
+.appic svg{width:22px;height:22px}
+.push b{display:block;font-size:14px}
+.push small{color:var(--mut);font-size:12px;float:right}
+.onb{position:absolute;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;padding:60px 24px 30px}
+.onb .big{font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:0 0 12px}
+.onb .art{flex:1;display:grid;place-items:center;position:relative;min-height:220px}
+.onb .art .orb{width:260px;height:260px;opacity:.7}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:14px}
+.dots i{width:8px;height:8px;border-radius:99px;background:var(--line);transition:.2s}
+.dots i.on{width:24px;background:var(--ink)}
+.toast{position:absolute;left:20px;right:20px;bottom:96px;background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px;font-size:14.5px;font-weight:500;z-index:60;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.bond{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center}
+.bond svg.mini{width:52px;height:86px}
+.bond b{display:block;font-size:18px;margin:2px 0}
+.bond.new{box-shadow:0 0 0 2px #c05cff,0 8px 30px #c05cff40}
+.task{background:var(--s2);border-radius:16px;padding:14px;margin-top:14px}
+.task b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.task>span{font-size:16.5px;font-weight:600}
+.done{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;color:var(--lime)}
+.done svg{width:22px;height:22px}
+.rw{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);margin-top:10px}
+.rw .rn{width:36px;height:36px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-weight:700;color:var(--mut)}
+.rw.got .rn{background:var(--grad)}
+.rw .rn svg{width:20px;height:20px}
+.rw b{display:block}
+.trophy{width:110px;height:110px;border-radius:36px;margin:0 auto;background:var(--s1);display:grid;place-items:center;box-shadow:0 10px 40px #c05cff55;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.item .meter{margin-top:6px}.item .note{margin-top:2px;font-size:12.5px}
+.meter{display:grid;grid-template-columns:62px 1fr 36px;gap:10px;align-items:center;font-size:14px;margin-top:9px}
+.meter .tr{height:8px;border-radius:99px;background:var(--s2);overflow:hidden}
+.meter .tr i{display:block;height:100%;border-radius:99px;background:var(--grad);animation:grow 1s .9s both}
+@keyframes grow{from{width:0}}
+.meter b{text-align:right;font-size:14px}
+.fhead{display:flex;justify-content:space-between;align-items:center}
+.fhead small{color:var(--mut);font-size:13px}
+.lucky{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lucky span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--s2)}
+.locked{text-align:center;font-size:14px;color:var(--mut);margin:10px 0 0}
+.set>.remind{display:block;padding:10px 0}
+.rrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px 46px}
+.times button{padding:8px 4px;border-radius:12px;background:var(--s2);font-size:13.5px;min-height:40px}
+.times button[aria-pressed=true]{background:var(--grad);color:#fff;font-weight:600}
+.lang button{display:flex;justify-content:space-between;text-align:left;align-items:center;width:100%;min-height:54px;border-bottom:1px solid var(--line);font-size:16px}
+.lang .ck{color:var(--vio);font-weight:700}
+.topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tp{display:grid;justify-items:center;gap:6px;padding:12px 4px;border-radius:16px;background:var(--s1);box-shadow:0 2px 10px #8b5cff12;font-size:14px;font-weight:600;border:2px solid transparent}
+.tp svg{width:28px;height:28px}
+.tp[aria-pressed=true]{border-color:var(--vio);background:#f3edff}
+.detect{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:#eaf9f3;color:#178a63}
+.detect svg{width:14px;height:14px}
+.piles{position:relative;display:flex;gap:22px;justify-content:center}
+.piles button{position:relative;width:84px;height:140px;transition:transform .3s}
+.piles button svg{position:absolute;inset:0;width:100%;height:100%}
+.piles button svg+svg{transform:translate(4px,-5px)}
+.piles button:hover{transform:translateY(-8px)}
+.piles button.chosen{transform:translateY(-24px) scale(1.08)}
+.fan button.sel{translate:0 -30px}
+.fan .badge{position:absolute;top:-12px;left:50%;margin-left:-14px;width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;box-shadow:0 4px 10px #8b5cff55}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px;text-align:center;font-size:13px;color:var(--mut)}
+.slots>div{display:grid;justify-items:center;gap:3px}
+.slots .flip{display:block;width:100%;height:auto;aspect-ratio:3/5;margin:0 0 4px;padding:0}
+.slots b{color:var(--ink);font-size:14px}
+.revtag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;background:#ff5fa21f;color:#c92a6f;font-weight:600;vertical-align:middle}
+.pos{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.pos h5{margin:0;font-size:16px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pos .kw{margin:6px 0 4px}
+.pos p{margin:0;font-size:15.5px}
+.trio{display:flex;gap:6px;justify-content:center}
+.trio svg{width:70px;height:116px}
+@media(max-width:520px){body{display:block}.phone{width:100%;height:100%;min-height:0;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5fa2"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#38d9ff"/></linearGradient>
+<linearGradient id="ig2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8ff5a"/><stop offset="1" stop-color="#38d9ff"/></linearGradient>
+<linearGradient id="ig3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff5fa2"/></linearGradient>
+</defs></svg>
+<div class="phone"><div class="screen" id="screen">
+  <div class="status"><span id="clock">9:41</span><span>5G<i></i></span></div>
+  <div class="view" id="view"></div>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  <button class="push" id="push" data-act="pushOpen"></button>
+  <div class="onb" id="onb"></div>
+  <div class="toast" id="toast" role="status"></div>
+</div></div>
+<script>
+{
+const S={lang:0,onb:3,name:"Ava",tab:"today",topic:"myself",worry:"",phase:"idle",picked:[],draw:null,typed:false,saved:false,felt:null,tone:"Gentle",remind:true,time:0,wait:false,groupWait:false,
+ friends:[{n:"Mia",c:0,on:true,bond:6,ck:6,since:"Oct 28"},{n:"Leah",c:1,on:false,bond:2,ck:2,since:"Nov 20"},{n:"Jo",c:2,on:true,bond:10,ck:13,since:"Sep 30"}],sel:0,free:0,reward:null,duo:null,
+ pair:null,pairs:[{f:"Mia",a:19,b:17,when:["2 days ago","2 天前"]},{f:"Jo",a:2,b:5,when:["Last week","上周"]}],sheet:null,entry:null,storyArgs:null,J:[]};
+const Z=(en,zh)=>S.lang===1?zh:en;
+const L=a=>Array.isArray(a)?a[S.lang===1?1:0]:a;
+const both=f=>{const o=S.lang;S.lang=0;const e=f();S.lang=1;const c=f();S.lang=o;return [e,c]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const rnd=(n,not=[])=>{let i;do{i=Math.floor(Math.random()*n)}while(not.includes(i));return i};
+/* deck: name, numeral, emblem, upright kw, reversed kw, upright gist, reversed gist, advice */
+const RAW=[
+["The Fool","愚人","0","fool","New start|Curiosity|Freedom","新开始|好奇|自由","Hesitation|Recklessness","犹豫|冲动","a leap into something new","勇敢迈出新的一步","fear of starting, or jumping without looking","不敢开始，或者不看路就冲","Take one small step you've been putting off.","去做一件你一直拖着的小事。"],
+["The Magician","魔术师","I","mag","Focus|Skill|Willpower","专注|能力|行动力","Scattered energy|Self-doubt","分心|自我怀疑","the power to make it happen","把想法变成现实的能力","energy spread too thin","精力太分散","Pick one priority and give it your best hour.","选一件最重要的事，给它你状态最好的一小时。"],
+["The High Priestess","女祭司","II","pri","Intuition|Stillness|Mystery","直觉|沉静|未知","Ignoring your gut|Overthinking","忽视直觉|想太多","a quiet inner knowing","安静的内在直觉","noise drowning out your intuition","外界噪音盖过了你的直觉","Spend ten minutes with no screen and listen to yourself.","放下手机十分钟，听听自己的声音。"],
+["The Empress","皇后","III","emp","Care|Abundance|Creativity","滋养|丰盛|创造","Burnout|Over-giving","透支|付出过多","warmth, care and growth","温柔、滋养与成长","giving more than you have left","付出的比自己剩下的还多","Do one kind thing for your body today.","今天为身体做一件温柔的事。"],
+["The Emperor","皇帝","IV","emr","Structure|Leadership|Stability","秩序|掌控|稳定","Rigidity|Control","僵化|控制欲","structure and steady leadership","清晰的秩序和稳定的掌控","holding on too tightly","抓得太紧","Make a simple plan and finish the first step.","做一个简单的计划，先完成第一步。"],
+["The Hierophant","教皇","V","hie","Tradition|Guidance|Learning","传统|指引|学习","Rebellion|Breaking rules","叛逆|打破常规","guidance from someone wiser","来自前辈或导师的指引","outgrowing old rules","旧规则已经不适合你","Ask someone you trust for advice.","找一个你信任的人聊聊。"],
+["The Lovers","恋人","VI","lov","Connection|Choice|Values","联结|选择|价值观","Misalignment|Indecision","不同步|摇摆","a meaningful connection and a choice","一段重要的联结和一个选择","a choice you keep avoiding","一个你一直回避的选择","Choose what matches your values, not what feels safest.","选符合你价值观的，而不是最安全的。"],
+["The Chariot","战车","VII","cha","Drive|Willpower|Victory","冲劲|意志|胜利","Losing direction|Pushing too hard","迷失方向|用力过猛","determination that moves you forward","推动你前进的决心","being pulled in two directions","被两股力量拉扯","Decide where you're going, then go.","先想清楚方向，再全力出发。"],
+["Strength","力量","VIII","str","Courage|Patience|Gentleness","勇气|耐心|温柔","Self-doubt|Impatience","自我怀疑|急躁","quiet courage and patience","温柔而坚定的力量","doubting a strength you already have","怀疑自己本来就有的力量","Be gentle with yourself and keep going.","对自己温柔一点，然后继续走。"],
+["The Hermit","隐士","IX","her","Reflection|Solitude|Wisdom","内省|独处|智慧","Isolation|Withdrawing","孤立|逃避","time alone to find your answer","在独处中找到答案","hiding instead of resting","把逃避当成休息","Take an hour alone, then reach out to one person.","给自己一小时独处，然后联系一个人。"],
+["Wheel of Fortune","命运之轮","X","whe","Change|Timing|Luck","转变|时机|好运","Resistance|Bad timing","抗拒变化|时机未到","a turning point and good timing","转折点和好时机","fighting a change that's already here","抗拒已经发生的变化","Say yes to one unexpected invitation.","答应一个意料之外的邀请。"],
+["Justice","正义","XI","jus","Fairness|Truth|Balance","公平|真相|平衡","Unfairness|Avoiding truth","失衡|回避真相","honesty and a fair outcome","诚实和公平的结果","something that feels unfair","让你觉得不公平的事","Write down the facts before you decide.","做决定前，先把事实写下来。"],
+["The Hanged Man","倒吊人","XII","han","Pause|New view|Letting go","暂停|换个角度|放下","Stalling|Resistance","停滞|不愿放手","a pause that brings a new view","暂停带来的新视角","waiting for too long","等得太久","Look at it from the other side.","试着站在另一方的角度看看。"],
+["Death","死神","XIII","dea","Ending|Transformation|Release","结束|蜕变|释放","Holding on|Fear of change","放不下|害怕改变","an ending that makes room for something new","一个结束，为新的开始腾出空间","holding on to what's already over","抓着已经结束的东西","Let go of one thing that no longer fits.","放下一件已经不适合你的东西。"],
+["Temperance","节制","XIV","tem","Balance|Moderation|Healing","平衡|适度|疗愈","Excess|Imbalance","过度|失衡","balance and slow healing","平衡和慢慢的疗愈","doing too much of one thing","某件事做得太过","Find the middle ground today.","今天试着找一个中间点。"],
+["The Devil","恶魔","XV","dev","Temptation|Attachment|Habits","诱惑|执念|习惯","Breaking free|Awareness","挣脱|觉察","a habit or pull that's hard to resist","难以抗拒的习惯或执念","the moment you start breaking free","你开始挣脱的时刻","Notice one habit that drains you.","留意一个正在消耗你的习惯。"],
+["The Tower","高塔","XVI","tow","Sudden change|Revelation|Breakthrough","突变|真相|突破","Avoiding change|Fear of collapse","回避改变|害怕失控","a shake-up that clears the way","一次震荡，为你清出新路","bracing for a change you can't stop","硬撑着面对挡不住的变化","Let what's shaky fall, and build on what's solid.","不稳的就让它倒，在稳的地方重新搭建。"],
+["The Star","星星","XVII","sta","Hope|Healing|Renewal","希望|疗愈|新生","Discouragement|Lost faith","灰心|失去信心","hope and quiet healing","希望与疗愈","forgetting how far you've come","忘了自己已经走了多远","Write down three things that went right this week.","写下这周三件顺利的事。"],
+["The Moon","月亮","XVIII","moo","Feelings|Dreams|Uncertainty","情绪|梦境|不确定","Clarity returning|Releasing fear","逐渐清晰|放下恐惧","uncertainty and strong feelings","不确定和强烈的情绪","the fog starting to lift","迷雾正在散去","Ask instead of assuming.","去问清楚，而不是自己猜。"],
+["The Sun","太阳","XIX","sun","Joy|Clarity|Success","快乐|明朗|成功","Dimmed joy|Overconfidence","快乐打了折扣|过度自信","joy, clarity and success","快乐、明朗和成功","joy you're not letting yourself feel","你不允许自己感受的快乐","Share something you're proud of.","分享一件你骄傲的事。"],
+["Judgement","审判","XX","jud","Awakening|Reflection|Calling","觉醒|反思|召唤","Self-criticism|Ignoring the call","自我批判|忽视内心","a wake-up call and a fresh start","一次觉醒和重新出发","being too hard on yourself","对自己太苛刻","Forgive yourself for one old mistake.","原谅自己过去的一个错误。"],
+["The World","世界","XXI","wor","Completion|Wholeness|Travel","圆满|完成|远行","Unfinished business|Delays","未完成|延迟","completion and a sense of wholeness","圆满和完成","one loose end left to tie","还有一个尾巴没收","Finish one thing before starting the next.","先完成一件事，再开始下一件。"]];
+const HUES=[["#ffb86b","#ff5fa2"],["#8b5cff","#ff5fa2"],["#3b4cff","#38d9ff"],["#ff5fa2","#ffd36b"],["#ff7a59","#c05cff"],["#5c6cff","#b05cff"],["#ff4f8b","#8b5cff"],["#38d9ff","#5c6cff"],["#ffb347","#ff5f7e"],["#6a5cff","#38b6ff"],["#38d9ff","#7be86a"],["#8b5cff","#38d9ff"],["#2fd4c9","#5c6cff"],["#7a5cff","#ff5fa2"],["#5ce1ff","#c8a6ff"],["#c05cff","#ff4f6b"],["#ff6b4f","#8b5cff"],["#6a5cff","#38d9ff"],["#3a2a8f","#c05cff"],["#ffc94d","#ff7a59"],["#ff8fb1","#8b5cff"],["#2fd49a","#38d9ff"]];
+const C=RAW.map((r,i)=>({n:[r[0],r[1]],r:r[2],e:r[3],up:[r[4].split("|"),r[5].split("|")],rv:[r[6].split("|"),r[7].split("|")],mu:[r[8],r[9]],mr:[r[10],r[11]],adv:[r[12],r[13]],h:HUES[i]}));
+const N=i=>L(C[i].n);
+const TOPIC={myself:["Myself","自己"],love:["Love","感情"],work:["Work","事业"],study:["Study","学业"],mood:["Mood","情绪"],others:["Others","其他"]};
+const TN={myself:["your inner world","你的内心"],love:["your love life","你的感情"],work:["your work","你的工作"],study:["your studies","你的学业"],mood:["how you feel","你的情绪"]};
+const THEMES=[
+ {k:"love",rx:/love|crush|boyfriend|girlfriend|\bex\b|partner|dating|\bdate\b|relationship|marry|喜欢|男朋友|女朋友|前任|暧昧|恋爱|分手|对象|结婚|表白/i,n:["your love life","你的感情"],lab:["Love","感情困扰"]},
+ {k:"work",rx:/job|work|boss|interview|career|salary|offer|colleague|intern|工作|老板|面试|跳槽|同事|加班|职场|升职|实习|找工作/i,n:["your work","你的工作"],lab:["Work","工作压力"]},
+ {k:"study",rx:/exam|study|school|grade|college|thesis|class|university|考试|学习|论文|考研|成绩|学校|作业|留学|毕业/i,n:["your studies","你的学业"],lab:["Study","学业压力"]},
+ {k:"money",rx:/money|rent|debt|budget|spend|saving|钱|房租|存款|花销|负债|工资/i,n:["your money","你的财务"],lab:["Money","金钱焦虑"]},
+ {k:"rel",rx:/friend|mom|mum|dad|family|sister|brother|roommate|parent|朋友|妈|爸|家人|室友|闺蜜|父母/i,n:["your relationships","你的人际关系"],lab:["Friends & family","人际关系"]},
+ {k:"mood",rx:/anxious|anxiety|sad|tired|stress|lonely|depress|overwhelm|sleep|cry|焦虑|难过|累|压力|孤独|emo|失眠|烦|崩溃|哭/i,n:["how you feel","你的情绪"],lab:["Mood","情绪低落"]}];
+const THEME0={k:"myself",n:["what's on your mind","你心里的事"],lab:["Personal growth","个人成长"]};
+const detect=q=>THEMES.find(t=>t.rx.test(q))||THEME0;
+const TIPS={myself:[["Notice what drains you and what fills you up today.","今天留意一下，什么在消耗你，什么在给你充电。"],["You don't need to have it all figured out.","你不需要把一切都想清楚。"],["Treat yourself like a friend you love.","像对待好朋友一样对待自己。"]],
+ love:[["Say what you feel instead of waiting to be guessed.","直接说出感受，不要等对方猜。"],["Watch actions more than words.","多看行动，少听承诺。"],["Your worth doesn't depend on a reply.","你的价值不取决于对方回不回消息。"]],
+ work:[["Break the big task into a 25-minute first step.","把大任务拆成一个 25 分钟能完成的第一步。"],["Make your progress visible to the right person.","让对的人看到你的进展。"],["Rest is part of doing good work.","休息也是把工作做好的一部分。"]],
+ study:[["Review in short bursts, not one long night.","分段复习，不要熬一整夜。"],["Explain one topic out loud as if teaching it.","把一个知识点讲出来，像在教别人。"],["Compare yourself to last week, not to others.","和上周的自己比，而不是和别人比。"]],
+ mood:[["Name the feeling. Naming it makes it smaller.","给情绪起个名字，说出来它就会变小。"],["Move your body for ten minutes.","动一动身体，十分钟就好。"],["Reach out to one person who feels safe.","联系一个让你觉得安全的人。"]],
+ rel:[["Say the kind thing you usually keep inside.","把平时藏在心里的好话说出来。"],["It's okay to set a gentle boundary.","温和地设一个边界，没关系。"],["Listen first, then share.","先倾听，再表达。"]],
+ money:[["Write down where this week's money went.","记下这周的钱都花去了哪里。"],["One small saving habit beats a big plan.","一个小小的存钱习惯胜过一个大计划。"],["Ask for help early, not late.","早点求助，不要拖到最后。"]]};
+const POS=[["Situation","现状"],["Challenge","阻碍"],["Advice","建议"]];
+const TOG=[["Where one of you hesitates, the other moves. Let the braver one lead this week and the steadier one keep you grounded.","一个人犹豫时，另一个人就往前冲。这周让更勇敢的人带路，更稳的人把关。"],["You read each other without many words. Trust the quiet moments; they say more than long texts.","你们不用多说就懂彼此。珍惜安静的时刻，它们比长消息更有分量。"],["Your energies are different, and that is the point. One of you sparks, the other sustains.","你们的能量不一样，这正是重点：一个点火，一个续航。"],["This pairing is about timing. Plan the thing you have both been putting off.","这组牌讲的是时机。把你们一直拖着的那件事约起来。"],["Together you soften each other's edges. Be the one who says \"I'm proud of you\" first.","你们会磨平彼此的棱角。今天先说出「我为你骄傲」的那个人是你。"]];
+const TRY=[["Swap one song that describes your week.","交换一首代表这周心情的歌。"],["Take a no-phone walk together.","一起散个不带手机的步。"],["Write each other a one-line note for Friday.","各给对方写一句周五的话。"],["Pick one small goal and check in on Sunday.","定一个小目标，周日一起复盘。"],["Recreate your oldest photo together.","一起重拍你们最早的一张合照。"]];
+const ASK=[["What made you smile this week?","这周什么让你笑了？"],["What are you secretly hoping for?","你偷偷期待着什么？"],["What do you need more of right now?","你现在最需要什么？"],["What's one thing you'd redo?","有什么事你想重来一次？"],["When did you last feel proud of yourself?","你上次为自己骄傲是什么时候？"]];
+const TONE={Gentle:["",""],Direct:["Straight talk: ","直说吧："],Playful:["Okay, cosmic bestie. ","好啦宇宙闺蜜，"]};
+const TONEN={Gentle:["Gentle","温柔"],Direct:["Direct","直接"],Playful:["Playful","俏皮"]};
+const AVC=["linear-gradient(135deg,#ff5fa2,#8b5cff)","linear-gradient(135deg,#38d9ff,#8b5cff)","linear-gradient(135deg,#c8ff5a,#38d9ff)","linear-gradient(135deg,#ffc94d,#ff5fa2)"];
+const TIMES=[["8:00 AM","早上 8:00"],["12:30 PM","中午 12:30"],["9:00 PM","晚上 9:00"]];
+const LANGS=[["English","English"],["简体中文","Chinese (Simplified)"],["Español","Spanish"],["Português","Portuguese"],["日本語","Japanese"],["한국어","Korean"],["Deutsch","German"]];
+const LUCK=[["Coral","珊瑚色"],["Violet","紫罗兰"],["Sky blue","天蓝"],["Rose","玫瑰粉"],["Mint","薄荷绿"],["Gold","金色"],["Lilac","丁香紫"]];
+const REW=[{n:3,t:["Duo badge","双人徽章"],d:["A matching badge on both your profiles.","你们俩的主页都会出现同款徽章。"]},{n:7,t:["Holographic card back","专属镭射牌背"],d:["A special deck design only you two can use.","一套只有你们俩能用的牌背设计。"]},{n:14,t:["Free human reader session","免费真人解读一次"],d:["10 minutes with a vetted tarot reader, on us.","和认证塔罗师聊 10 分钟，我们请客。"]}];
+const FR=n=>S.friends.find(x=>x.n===n);
+const myCard=()=>S.draw?S.draw.cards[0].i:null;
+/* journal presets */
+S.J=[{c:18,rev:false,when:["Yesterday","昨天"],kind:["Daily · Mood","每日 · 情绪"],text:["Right now, how you feel is shaped by uncertainty and strong feelings. Ask instead of assuming.","现在，你的情绪正被「不确定和强烈的情绪」影响着。去问清楚，而不是自己猜。"],note:["Felt anxious before the interview. This helped me slow down.","面试前很焦虑，这条让我慢下来了。"]},
+ {c:17,rev:false,when:["2 days ago","2 天前"],kind:["Together · Mia","合牌 · Mia"],text:[`You bring joy, clarity and success; Mia brings hope and quiet healing. ${TOG[4][0]}`,`你带来「快乐、明朗和成功」，Mia 带来「希望与疗愈」。${TOG[4][1]}`],note:""},
+ {c:1,rev:true,when:["3 days ago","3 天前"],kind:["Daily · Work","每日 · 事业"],text:["What's in the way: energy spread too thin. Pick one priority and give it your best hour.","阻碍你的是「精力太分散」。选一件最重要的事，给它你状态最好的一小时。"],note:""}];
+/* icons */
+const I={
+flame:'<svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="url(#ig3)"/><path d="M12 21a3 3 0 0 1-3-3c0-2 2-3 3-5 1 2 3 3 3 5a3 3 0 0 1-3 3z" fill="#fff8"/></svg>',
+spark:'<svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="url(#ig)"/></svg>',
+sparkW:'<svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="#fff"/></svg>',
+story:'<svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="4" fill="url(#ig)"/><circle cx="12" cy="10" r="3" fill="#fff"/><path d="M8 16h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+save:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4" fill="url(#ig2)"/><circle cx="9" cy="10" r="2" fill="#fff"/><path d="M5 18l5-5 3 3 2-2 4 4" fill="#fff9"/></svg>',
+link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" stroke="url(#ig3)" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+bell:'<svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="url(#ig3)"/><circle cx="12" cy="20" r="2" fill="#ffd36b"/></svg>',
+clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#ig2)"/><path d="M12 6v6l4 2" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+tone:'<svg viewBox="0 0 24 24"><path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0" stroke="url(#ig)" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>',
+crown:'<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="url(#ig3)"/></svg>',
+shield:'<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="url(#ig2)"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+replay:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" stroke="url(#ig)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+check:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2fd49a"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+globe:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#ig)"/><path d="M2 12h20M12 2c3 3 4 6.5 4 10s-1 7-4 10c-3-3-4-6.5-4-10s1-7 4-10z" stroke="#fff" stroke-width="1.5" fill="none"/></svg>',
+group:'<svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="4" fill="url(#ig)"/><circle cx="16" cy="9" r="4" fill="url(#ig2)" opacity=".9"/><path d="M2 20c1-4 3.5-5 6-5s5 1 6 5zM12 20c.6-3 2-5 4-5s4.5 1 6 5z" fill="url(#ig)" opacity=".8"/></svg>',
+bond:'<svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6" fill="none" stroke="url(#ig)" stroke-width="2.4"/><circle cx="15" cy="12" r="6" fill="none" stroke="url(#ig3)" stroke-width="2.4"/></svg>'};
+const T_ICON={myself:'<circle cx="12" cy="8" r="4" fill="url(#ig)"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7z" fill="url(#ig)"/>',love:'<path d="M12 21l-8.5-8.3a5 5 0 0 1 8.5-6.2 5 5 0 0 1 8.5 6.2z" fill="url(#ig3)"/>',work:'<rect x="3" y="7" width="18" height="13" rx="3" fill="url(#ig2)"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" stroke="url(#ig2)" stroke-width="2" fill="none"/>',study:'<path d="M2 9l10-5 10 5-10 5z" fill="url(#ig)"/><path d="M6 11v5c2 2 10 2 12 0v-5" fill="url(#ig)" opacity=".7"/>',mood:'<circle cx="12" cy="12" r="10" fill="url(#ig3)"/><circle cx="9" cy="10" r="1.3" fill="#fff"/><circle cx="15" cy="10" r="1.3" fill="#fff"/><path d="M8 14.5c2 2.2 6 2.2 8 0" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>',others:'<path d="M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4a3 3 0 0 1-2-3z" fill="url(#ig2)"/><circle cx="8.5" cy="9" r="1.2" fill="#fff"/><circle cx="12" cy="9" r="1.2" fill="#fff"/><circle cx="15.5" cy="9" r="1.2" fill="#fff"/>'};
+const chev='<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+const TABI={
+today:a=>a?'<svg viewBox="0 0 24 24"><g class="spin"><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="url(#ig3)" stroke-width="2.2" stroke-linecap="round"/></g><circle cx="12" cy="12" r="5.5" fill="url(#ig3)"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+together:a=>a?'<svg viewBox="0 0 24 24"><circle cx="8.5" cy="12" r="6.5" fill="url(#ig)" opacity=".95"/><circle cx="15.5" cy="12" r="6.5" fill="url(#ig2)" opacity=".85"/><path class="beat" d="M12 15.5l-2.4-2.3a1.5 1.5 0 0 1 2.4-1.8 1.5 1.5 0 0 1 2.4 1.8z" fill="#fff"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="8.5" cy="12" r="6"/><circle cx="15.5" cy="12" r="6"/></svg>',
+journal:a=>a?'<svg viewBox="0 0 24 24"><path d="M5 3h12a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z" fill="url(#ig)"/><path class="beat" d="M14 8.5a3.2 3.2 0 1 0 0 5 2.6 2.6 0 1 1 0-5z" fill="#fff"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3h12a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M14 8.5a3.2 3.2 0 1 0 0 5 2.6 2.6 0 1 1 0-5z"/></svg>',
+me:a=>a?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="url(#ig2)"/><g class="wink"><circle cx="9" cy="10" r="1.4" fill="#14101c"/><circle cx="15" cy="10" r="1.4" fill="#14101c"/></g><path d="M8 14.5c2 2.2 6 2.2 8 0" stroke="#14101c" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5c2 2.2 6 2.2 8 0M9 10h.01M15 10h.01"/></svg>'};
+const TABN={today:["Today","今日"],together:["Together","合牌"],journal:["Journal","日记"],me:["Me","我的"]};
+/* card art */
+function emblem(e){
+  const st='fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"',W='fill="#fff"';
+  const ray=(n,r1,r2)=>{let s="";for(let i=0;i<n;i++){const a=i*2*Math.PI/n;s+=`M${(60+r1*Math.cos(a)).toFixed(1)} ${(98+r1*Math.sin(a)).toFixed(1)}L${(60+r2*Math.cos(a)).toFixed(1)} ${(98+r2*Math.sin(a)).toFixed(1)}`}return s};
+  const E={
+  fool:`<circle cx="60" cy="98" r="26" ${st}/><path d="M38 120Q58 58 84 76" ${st}/><circle cx="84" cy="76" r="5" ${W}/>`,
+  mag:`<path d="M60 84C70 70 90 70 90 84S70 98 60 84 30 70 30 84s20 14 30 0Z" ${st}/><path d="M60 100V132M52 132H68" ${st}/>`,
+  pri:`<rect x="26" y="70" width="12" height="62" rx="2" ${st}/><rect x="82" y="70" width="12" height="62" rx="2" ${st}/><path d="M64 84a16 16 0 1 0 0 26 12 12 0 1 1 0-26z" ${W}/>`,
+  emp:`<circle cx="60" cy="86" r="18" ${st}/><path d="M60 104V134M48 120H72" ${st}/><circle cx="60" cy="86" r="6" ${W}/>`,
+  emr:`<rect x="36" y="82" width="48" height="44" rx="4" ${st}/><path d="M36 82L44 66 52 78 60 62 68 78 76 66 84 82" ${st}/>`,
+  hie:`<circle cx="60" cy="76" r="12" ${st}/><path d="M60 88V134M60 112H72M60 124H70" ${st}/>`,
+  lov:`<circle cx="49" cy="98" r="21" ${st}/><circle cx="71" cy="98" r="21" ${st}/><path d="M60 92c-4-6-12-2-8 4l8 8 8-8c4-6-4-10-8-4z" ${W}/>`,
+  cha:`<rect x="38" y="72" width="44" height="36" rx="4" ${st}/><circle cx="44" cy="120" r="10" ${st}/><circle cx="76" cy="120" r="10" ${st}/><path d="M60 80l4 8h-8z" ${W}/>`,
+  str:`<path d="M60 76C68 66 84 66 84 76S68 86 60 76 36 66 36 76s16 10 24 0Z" ${st}/><circle cx="60" cy="112" r="18" ${st}/>`,
+  her:`<path d="M60 64V78M48 78h24l-4 34H52z" ${st}/><path d="M60 88l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" ${W}/><path d="M60 112V136" ${st}/>`,
+  whe:`<circle cx="60" cy="98" r="30" ${st}/><path d="${ray(8,8,30)}" ${st}/><circle cx="60" cy="98" r="6" ${W}/>`,
+  jus:`<path d="M60 66V134M34 80H86M50 134H70" ${st}/><path d="M34 80l-10 24h20zM86 80l-10 24h20z" ${st}/>`,
+  han:`<path d="M36 70H84M60 70V96" ${st}/><path d="M60 96l-18 30h36z" ${st}/><circle cx="60" cy="118" r="5" ${W}/>`,
+  dea:`<circle cx="60" cy="88" r="20" ${st}/><circle cx="60" cy="88" r="10" ${st}/><circle cx="60" cy="88" r="3" ${W}/><path d="M60 108V136M60 122l10-8" ${st}/>`,
+  tem:`<path d="M30 82h22l-4 22H34zM68 82h22l-4 22H72z" ${st}/><path d="M48 92Q60 70 72 92" ${st}/><path d="M42 122q9-8 18 0t18 0" ${st}/>`,
+  dev:`<circle cx="48" cy="104" r="14" ${st}/><circle cx="72" cy="104" r="14" ${st}/><path d="M44 74l6 12M76 74l-6 12" ${st}/>`,
+  tow:`<path d="M44 134V78l16-14 16 14V134z" ${st}/><path d="M70 60L58 84h10L56 108" ${st}/>`,
+  sta:(()=>{let p=[];for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,r=i%2?11:30;p.push((60+r*Math.cos(a)).toFixed(1)+","+(98+r*Math.sin(a)).toFixed(1))}return `<polygon points="${p.join(" ")}" ${W}/><circle cx="28" cy="70" r="3" ${W}/><circle cx="92" cy="128" r="3" ${W}/><circle cx="94" cy="72" r="2" ${W}/>`})(),
+  moo:`<path d="M70 70a30 30 0 1 0 0 56 24 24 0 1 1 0-56z" ${W}/><path d="M40 138v6M56 140v6M72 138v6" ${st}/>`,
+  sun:`<circle cx="60" cy="98" r="15" ${W}/><path d="${ray(12,22,32)}" ${st}/>`,
+  jud:`<path d="M34 110L80 76v40z" ${st}/><path d="M86 84l10-6M88 96h12M86 108l10 6" ${st}/>`,
+  wor:`<ellipse cx="60" cy="98" rx="24" ry="34" ${st}/><path d="M60 88l4 8 8 2-8 2-4 8-4-8-8-2 8-2z" ${W}/>`};
+  return E[e]||"";
+}
+function face(i,cls="",rev=false){const c=C[i],nm=N(i);return `<svg class="${cls}" viewBox="0 0 120 200" role="img" aria-label="${esc(nm)}${rev?" "+Z("reversed","逆位"):""}"><defs><linearGradient id="cg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.h[0]}"/><stop offset="1" stop-color="${c.h[1]}"/></linearGradient></defs><g ${rev?'transform="rotate(180 60 100)"':""}><rect width="120" height="200" rx="12" fill="url(#cg${i})"/><circle cx="96" cy="30" r="30" fill="#fff" opacity=".12"/><rect x="6" y="6" width="108" height="188" rx="8" fill="none" stroke="#fff" stroke-opacity=".5"/><text x="60" y="30" text-anchor="middle" font-family="Outfit,sans-serif" font-size="14" font-weight="700" fill="#fff">${c.r}</text>${emblem(c.e)}<text x="60" y="178" text-anchor="middle" font-family="Outfit,PingFang SC,Noto Sans SC,sans-serif" font-size="${nm.length>14?10.5:12.5}" font-weight="700" fill="#fff">${esc(nm)}</text></g></svg>`}
+function back(cls=""){return `<svg class="${cls}" viewBox="0 0 120 200" aria-hidden="true"><rect width="120" height="200" rx="12" fill="#fbf9ff"/><rect x="6" y="6" width="108" height="188" rx="8" fill="none" stroke="url(#ig)" stroke-width="1.4"/><circle cx="60" cy="100" r="40" fill="none" stroke="url(#ig)" stroke-width="1.4" opacity=".6"/><circle cx="60" cy="100" r="28" fill="none" stroke="url(#ig)" stroke-width="1.4" opacity=".8"/><path d="M60 78l5 17 17 5-17 5-5 17-5-17-17-5 17-5z" fill="url(#ig)"/><circle cx="24" cy="30" r="2" fill="#38d9ff"/><circle cx="96" cy="170" r="2" fill="#ff5fa2"/><circle cx="94" cy="34" r="1.5" fill="#2fd49a"/><circle cx="26" cy="168" r="1.5" fill="#8b5cff"/></svg>`}
+function fan(act,n,sp,picked=[]){const mid=(n-1)/2;let h="";for(let k=0;k<n;k++){const pi=picked.indexOf(k);h+=`<button data-act="${act}" data-k="${k}" class="${pi>=0?"sel":""}" aria-label="${Z("Card","牌")} ${k+1}" style="transform:translateX(${(k-mid)*sp}px) translateY(${Math.abs(k-mid)*8}px) rotate(${(k-mid)*9}deg)">${back()}${pi>=0?`<span class="badge">${pi+1}</span>`:""}</button>`}return `<div class="fan">${h}</div>`}
+const av=f=>`<span class="av" style="background:${AVC[f.c%4]}">${esc(f.n[0])}${f.on?'<span class="dot"></span>':""}</span>`;
+function greet(){const h=new Date().getHours();return h<5?Z("Up late","夜深了"):h<12?Z("Good morning","早上好"):h<18?Z("Good afternoon","下午好"):Z("Good evening","晚上好")}
+const streak=()=>S.phase==="read"?6:5;
+const kw=(d)=>L(d.rev?C[d.i].rv:C[d.i].up);
+/* reading */
+function theme(){return S.topic==="others"?detect(S.worry):{k:S.topic,n:TN[S.topic],lab:TOPIC[S.topic]}}
+function reading(){const D=S.draw,th=theme(),tn=L(th.n),cs=D.cards,rc=cs.filter(x=>x.rev).length,tone=L(TONE[S.tone]);
+  const g=d=>L(d.rev?C[d.i].mr:C[d.i].mu);
+  const intro=tone+(S.topic==="others"?Z(`You said: "${S.worry}". Reading between the lines, this is really about ${tn}. Here's what the cards see.`,`你说：「${S.worry}」。听起来，这件事的核心是${tn}。来看看牌怎么说。`):Z(`You asked about ${tn}. Three cards, three angles: where you are, what's in the way, and what helps.`,`你想了解${tn}。三张牌，三个角度：现状、阻碍和建议。`));
+  const r0=Z(`Right now, ${tn} is shaped by ${g(cs[0])}.`,`现在，${tn}正被「${g(cs[0])}」影响着。`)+(cs[0].rev?Z(" Reversed, this energy is stuck or turned inward."," 逆位说明这股能量被卡住了，或者转向了内心。"):"");
+  const r1=Z(`What's in the way: ${g(cs[1])}. `,`阻碍你的是「${g(cs[1])}」。`)+(cs[1].rev?Z("Because it's reversed, the block is mostly inside you, which means you can move it.","它是逆位，说明阻碍主要来自你自己，所以你也能推开它。"):Z("It isn't bad in itself; it just needs your attention.","它本身不是坏事，只是需要你留意。"));
+  const r2=L(C[cs[2].i].adv)+(cs[2].rev?Z(" The card is reversed, so start smaller than you think."," 这张是逆位，所以从比你想的更小的一步开始。"):"");
+  const sum=rc===0?Z("The cards are open and flowing. Trust your read on this.","整体能量很顺，相信你自己的判断。"):rc===1?Z("Mostly supportive, with one knot to untie first.","整体是支持你的，只是有一个结需要先解开。"):Z("This is a pause, not a no. Slow down and look at what's blocking you.","这不是「不行」，而是「先停一停」。慢下来，看看是什么卡住了你。");
+  const tip=L(TIPS[th.k==="myself"?"myself":th.k][cs[2].i%3]);
+  return {intro,rows:[r0,r1,r2],sum,tip,th,rc};
+}
+function fortuneVals(){const cs=S.draw.cards,[a,b,c]=cs.map(x=>x.i),rc=cs.filter(x=>x.rev).length;const f=x=>Math.max(42,Math.min(98,x-rc*7));return {love:f(58+((a*7+b*3+c*5)%40)),work:f(58+((a*3+b*11+c)%40)),mood:f(58+((a*5+b*7+c*13)%40)),color:L(LUCK[(a+b+c)%7]),num:1+(a+b*2+c*3)%9}}
+function fortune(){const ds=new Date().toLocaleDateString(S.lang===1?"zh-CN":"en-US",{weekday:"short",month:"short",day:"numeric"});
+  const on=S.phase==="read",f=on?fortuneVals():null;
+  const row=(l,k)=>`<div class="meter"><span>${l}</span><span class="tr">${on?`<i style="width:${f[k]}%"></i>`:""}</span><b>${on?f[k]:"?"}</b></div>`;
+  return `<div class="card" style="margin-top:0"><div class="fhead"><div class="ai" style="margin:0">${I.spark}<span class="hl">${Z("Today's fortune","今日运势")}</span></div><small>${ds}</small></div>${row(Z("Love","感情"),"love")}${row(Z("Work","事业"),"work")}${row(Z("Mood","情绪"),"mood")}${on?`<div class="lucky"><span>${Z("Lucky color","幸运色")}: ${f.color}</span><span>${Z("Lucky number","幸运数字")}: ${f.num}</span></div>`:`<p class="locked">${Z("Draw your cards to reveal today's fortune","抽牌后揭晓今日运势")}</p>`}</div>`}
+/* screens */
+function today(){
+  let h=`<div class="top"><div><p class="sub">${greet()}, ${esc(S.name)}</p><h2>${Z(`Today's <span class="hl">reading</span>`,`今日<span class="hl">占卜</span>`)}</h2></div><span class="pill">${I.flame}${Z(streak()+" days",streak()+" 天")}</span></div>`+fortune();
+  const P=S.phase;
+  if(P==="idle"||P==="shuffle"){
+    h+=`<h3 style="margin-top:22px">${Z("What would you like to know?","你想了解什么？")}</h3><div class="topics">${Object.keys(TOPIC).map(t=>`<button class="tp" data-topic="${t}" aria-pressed="${S.topic===t}"><svg viewBox="0 0 24 24">${T_ICON[t]}</svg>${L(TOPIC[t])}</button>`).join("")}</div>`;
+    if(S.topic==="others")h+=`<label class="field" for="worry">${Z("Tell the cards what's on your mind","说说你在烦恼什么")}<textarea id="worry" rows="3" maxlength="160" placeholder="${Z("e.g. I have a job interview Friday and can't stop overthinking","比如：周五有个面试，我一直在胡思乱想")}">${esc(S.worry)}</textarea></label><p class="note">${Z("AI reads your words and picks the right angle for the reading.","AI 会读懂你的描述，从合适的角度解读。")}</p>`;
+    h+=`<p class="sub" style="margin-top:16px">${Z("Hold your question in mind, then shuffle.","心里想着你的问题，然后洗牌。")}</p><div class="table"><div class="orb"></div><div class="deck${P==="shuffle"?" shuffle":""}">${back()}${back()}${back()}</div></div><button class="btn" data-act="shuffle">${Z("Shuffle the deck","洗牌")}</button>`;
+  }else if(P==="cut"){
+    h+=`<h3 style="margin-top:22px">${Z("Cut the deck","切牌")}</h3><p class="sub">${Z("Tap the pile that feels right.","凭感觉点一叠牌。")}</p><div class="table"><div class="orb"></div><div class="piles">${[0,1,2].map(k=>`<button data-act="cut" aria-label="${Z("Pile","第")} ${k+1}">${back()}${back()}</button>`).join("")}</div></div>`;
+  }else if(P==="pick"){
+    h+=`<h3 style="margin-top:22px">${Z("Pick three cards","选三张牌")}</h3><p class="sub">${Z(`Chosen ${S.picked.length} of 3. Go with your first instinct.`,`已选 ${S.picked.length} / 3 张，相信第一直觉。`)}</p><div class="table"><div class="orb"></div>${fan("pick",7,26,S.picked)}</div>`;
+  }else{
+    const D=S.draw;
+    h+=`<div class="slots">${D.cards.map((d,i)=>`<div><button class="flip${i<D.shown?" on":""}" data-act="reveal" data-i="${i}" aria-label="${L(POS[i])}"><div class="in">${back()}${face(d.i,"face",d.rev)}</div></button><b>${L(POS[i])}</b>${i<D.shown?`<span>${esc(N(d.i))}</span>${d.rev?`<span class="revtag">${Z("Reversed","逆位")}</span>`:""}`:""}</div>`).join("")}</div>`;
+    if(P==="reveal"&&D.shown<3)h+=`<button class="btn" data-act="reveal">${Z(`Reveal ${L(POS[D.shown]).toLowerCase()}`,`翻开「${L(POS[D.shown])}」`)}</button>`;
+    else{const R=reading();
+      h+=`<div class="card">${S.topic==="others"?`<span class="detect">${I.spark}${Z("AI detected","AI 识别")}: ${esc(L(R.th.lab))}</span>`:""}<div class="ai" style="margin-top:6px">${I.spark}<span class="hl">${Z("Your reading","你的解读")} · ${S.topic==="others"?esc(L(R.th.lab)):L(TOPIC[S.topic])}</span></div><p class="typed" id="typed">${S.typed?esc(R.intro):""}</p>
+      ${D.cards.map((d,i)=>`<div class="pos"><h5>${L(POS[i])} · ${esc(N(d.i))}${d.rev?`<span class="revtag">${Z("Reversed","逆位")}</span>`:""}</h5><div class="kw">${kw(d).map(x=>`<span>${x}</span>`).join("")}</div><p>${esc(R.rows[i])}</p></div>`).join("")}
+      <div class="pos"><h5>${Z("Overall","整体")}</h5><p>${esc(R.sum)}</p></div>
+      <div class="task" style="margin-top:14px"><b>${Z("Try this today","今天试试")}</b><span>${esc(R.tip)}</span></div>
+      <div class="feel"><span>${Z("Did this resonate?","这条解读有共鸣吗？")}</span><div><button data-felt="yes" aria-pressed="${S.felt==="yes"}">${Z("Yes","有")}</button><button data-felt="no" aria-pressed="${S.felt==="no"}">${Z("Not really","不太有")}</button></div></div>
+      <div class="row2"><button class="btn ghost" data-act="save">${S.saved?Z("Saved","已保存"):Z("Save","保存")}</button><button class="btn ghost" data-act="shareSolo">${Z("Share","分享")}</button></div>
+      <button class="btn lime" data-act="goTogether">${Z("Read with a friend","和朋友合牌")}</button></div>
+      <button class="link" data-act="reset">${Z("Start a new reading (demo)","重新占卜（演示用）")}</button>`;}
+  }
+  return h;
+}
+function prog(f){const nx=REW.find(r=>r.n>f.ck),goal=nx?nx.n:REW.at(-1).n,w=Math.min(100,Math.round(f.ck/goal*100));
+  return `<div class="meter" style="grid-template-columns:1fr 70px"><span class="tr"><i style="width:${w}%"></i></span><b>${f.ck}/${goal}</b></div><p class="note" style="margin-top:4px">${nx?Z(`${nx.n-f.ck} more check-in${nx.n-f.ck>1?"s":""} to unlock: ${L(nx.t)}`,`再打卡 ${nx.n-f.ck} 次解锁：${L(nx.t)}`):Z("All rewards unlocked","奖励已全部解锁")}</p>`}
+function together(){
+  let h=`<div class="top"><div><p class="sub">${Z("Read the cards with friends","和朋友一起抽牌")}</p><h2><span class="hl">${Z("Together","合牌")}</span></h2></div></div>`;
+  const P=S.pair,m=myCard();
+  if(!P){
+    h+=`<div class="hero"><div><h3>${Z("Two cards,<br>one reading","两张牌，<br>一次共读")}</h3><p class="sub" style="margin-top:6px">${Z("You each pull a card. Get a task to do together and check in.","你们各抽一张牌，得到一个今日互动任务，完成后一起打卡。")}</p></div><div class="pair">${m!==null?face(m):back()}${back()}</div></div>
+    <div class="sec"><h4>${Z("Pick a friend","选一位朋友")}</h4><small>${Z(`${S.friends.filter(f=>f.on).length} drew today`,`${S.friends.filter(f=>f.on).length} 人今天已抽牌`)}</small></div>
+    <div class="hs"><button data-act="newFriend"><span class="add">+</span>${Z("Invite","邀请")}</button>${S.friends.map((f,i)=>`<button data-pick-friend="${i}" aria-pressed="${S.sel===i}">${av(f)}${esc(f.n)}</button>`).join("")}</div>
+    <button class="btn lime" data-act="startPair">${Z("Read with ","和 ")}${esc(S.friends[S.sel].n)}${Z(""," 合牌")}</button>
+    <div class="sec"><h4>${Z("Your duos","你的搭档")}</h4><small>${Z("Bond card · check-ins","羁绊牌 · 打卡")}</small></div>
+    ${S.friends.map((f,i)=>`<button class="item" data-duo="${i}">${f.bond!==null?face(f.bond,"mini"):back("mini")}<span><b>${Z("You and ","你和 ")}${esc(f.n)}</b><span>${f.bond!==null?Z("Bond: ","羁绊牌：")+esc(N(f.bond)):Z("Bond card not drawn yet","还没抽羁绊牌")} · ${Z(f.ck+" check-ins","打卡 "+f.ck+" 次")}</span>${f.bond!==null?prog(f):""}</span>${chev}</button>`).join("")}`;
+    return h;
+  }
+  const f=esc(P.f);
+  if(P.step===0){
+    if(m===null)return h+`<div class="hero"><div><h3>${Z("First, your card","先抽你的牌")}</h3><p class="sub" style="margin-top:6px">${Z(`Do today's reading, then ${f} draws theirs.`,`先完成今日占卜，再让 ${f} 抽牌。`)}</p></div><div class="pair">${back()}${back()}</div></div><button class="btn" data-act="goToday">${Z("Go to today's reading","去今日占卜")}</button><button class="link" data-act="cancelPair">${Z("Cancel","取消")}</button>`;
+    return h+`<div class="hero"><div><h3>${Z("Invite ","邀请 ")}${f}</h3><p class="sub" style="margin-top:6px">${P.isNew?Z("They draw in the browser. No download, no sign-up.","对方在网页里就能抽，不用下载也不用注册。"):Z("They'll get a notification to draw.","对方会收到抽牌通知。")}</p></div><div class="pair">${face(m)}${back()}</div></div>
+    ${P.isNew?`<label class="field" for="fname">${Z("Friend's name","朋友的名字")}<input id="fname" value="${f}" maxlength="16" autocomplete="off"></label>`:""}
+    <div class="msg">${Z(`${esc(S.name)} drew ${esc(N(m))} today. Pick a card and get our task for today.`,`${esc(S.name)} 今天抽到了「${esc(N(m))}」。来抽一张，领取我们今天的互动任务吧。`)}<small>mirrorly.app/pair/${esc(S.name.toLowerCase())}-7Q2</small></div>
+    <button class="btn lime" data-act="invite">${P.isNew?Z("Send invite link","发送邀请链接"):Z("Send to ","发给 ")+f}</button><button class="link" data-act="cancelPair">${Z("Cancel","取消")}</button>`;
+  }
+  if(P.step<5){
+    const st=[Z("Invite sent","邀请已发送"),Z(`${f} opened it`,`${f} 已打开`),Z(`${f} is choosing a card`,`${f} 正在选牌`),Z(`${f} drew a card`,`${f} 已抽牌`)];
+    return h+`<div class="hero"><div><h3>${Z("Waiting for ","等待 ")}${f}</h3><p class="sub" style="margin-top:6px">${P.isNew?Z("No account needed on their side. ","对方不需要注册。"):""}${Z("You'll both see the reading.","你们都会看到解读。")}</p></div><div class="pair">${face(m)}${P.fr!==null&&P.step>=4?face(P.fr):back()}</div></div>
+    <ul class="steps">${st.map((s,i)=>`<li class="${i<P.step?"done":i===P.step?"now":""}">${s}</li>`).join("")}</ul>
+    ${P.step===2?`<button class="btn ghost" data-act="asFriend">${Z(`Play as ${f} (see their screen)`,`切换到 ${f} 的视角`)}</button>`:""}${P.step===4?`<button class="btn" data-act="result">${Z("Reveal our reading","查看我们的合牌")}</button>`:""}`;
+  }
+  const a=m,b=P.fr,F=FR(P.f),x=(a+b)%5;
+  return h+`<div class="hero"><div><p class="sub">${Z("Today with","今天和")}</p><h3 style="font-size:28px">${f}</h3><p class="sub" style="margin-top:4px">${esc(N(a))} + ${esc(N(b))}</p></div><div class="pair">${face(a)}${face(b)}</div></div>
+  <div class="card bond${P.newBond?" new":""}">${face(F.bond,"mini")}<div><div class="ai" style="margin:0">${I.bond}<span class="hl">${P.newBond?Z("New! Your bond card","新！你们的羁绊牌"):Z("Your bond card","你们的羁绊牌")}</span></div><b>${esc(N(F.bond))}</b><span class="sub">${P.newBond?Z("Drawn on your first reading together. It stays the same, just like your bond.","第一次合牌时抽出，以后不会改变，就像你们的关系。"):Z(`Since ${esc(F.since)}. It never changes. Only today's cards do.`,`从 ${esc(F.since)} 开始。羁绊牌不会变，变的只是每天的牌。`)}</span></div></div>
+  <div class="card"><div class="ai">${I.spark}<span class="hl">${Z("Today's reading for you two","今天给你们俩的解读")}</span></div>
+  <p class="typed" style="margin-top:4px">${Z(`You bring ${esc(L(C[a].mu))}; ${f} brings ${esc(L(C[b].mu))}. `,`你带来「${esc(L(C[a].mu))}」，${f} 带来「${esc(L(C[b].mu))}」。`)}${L(TOG[x])}</p>
+  <div class="task"><b>${Z("Today's together task","今日互动任务")}</b><span>${L(TRY[(a*3+b)%5])}</span>${P.checked?`<div class="done">${I.check}${Z("You both checked in","你们都已打卡")}</div>`:`<button class="btn lime" data-act="checkin">${Z("We did it · check in","完成啦 · 打卡")}</button>`}</div>
+  <div class="box"><b>${Z("Together streak with ","和 ")}${f}${Z(""," 的打卡进度")}</b>${Z(F.ck+" check-ins","已打卡 "+F.ck+" 次")}${prog(F)}</div>
+  <div class="box"><b>${Z("Ask each other","互相问问")}</b>${L(ASK[x])}</div>
+  <button class="btn" data-act="story">${Z("Make a share card","生成分享卡")}</button><button class="btn ghost" data-act="donePair">${Z("Done","完成")}</button></div>`;
+}
+function journal(){
+  const d=new Date(),days=S.lang===1?["日","一","二","三","四","五","六"]:["S","M","T","W","T","F","S"],marks=["on","duo","on","on","on","",""];let w="";
+  const tday=S.J.filter(e=>e.when[0]==="Today");
+  for(let i=6;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);const m=i===0?(tday.length?(tday.some(e=>e.kind[0].startsWith("Together"))?"duo":"on"):""):(marks[i-1]||"");w+=`<div class="${i===0?"t":""}"><i class="${m}"></i>${i===0?Z("Today","今天"):days[x.getDay()]}</div>`}
+  return `<div class="top"><div><p class="sub">${Z("Your reading diary","你的占卜日记")}</p><h2><span class="hl">${Z("Journal","日记")}</span></h2></div><span class="pill">${I.flame}${Z(streak()+" days",streak()+" 天")}</span></div>
+  <div class="week">${w}</div><p class="note">${Z("Gradient: solo reading · two-tone: reading with a friend","渐变色：自己占卜 · 双色：和朋友合牌")}</p>
+  <div class="stats"><div><b>${S.J.length+10}</b><span>${Z("readings","次占卜")}</span></div><div><b>${S.pairs.length}</b><span>${Z("with friends","次合牌")}</span></div><div><b class="hl">${Z("Moon","月亮")}</b><span>${Z("your most drawn card","最常抽到")}</span></div></div>
+  <div class="sec"><h4>${Z("Past readings","占卜记录")}</h4><small>${Z(S.J.length+" saved","已保存 "+S.J.length+" 条")}</small></div><p class="sub">${Z("Every reading you save lands here. Tap one to reread it or write how the day really went.","你保存的每次占卜都会存在这里。点开可以重看解读，也可以写下这天实际过得怎么样。")}</p>
+  ${S.J.map((e,i)=>`<button class="item" data-entry="${i}">${face(e.c,"mini",e.rev)}<span><b>${esc(N(e.c))}${e.rev?` <span class="revtag">${Z("Reversed","逆位")}</span>`:""}</b><span>${esc(L(e.when))} · ${esc(L(e.kind))}</span>${e.note?`<span style="display:block;color:var(--ink);margin-top:2px">${esc(L(e.note).slice(0,40))}${L(e.note).length>40?"…":""}</span>`:""}</span>${chev}</button>`).join("")}`;
+}
+function me(){
+  return `<div class="top"><div class="lbl"><span class="av" style="background:${AVC[3]}">${esc(S.name[0]||"A")}</span><div><h2 style="font-size:28px">${esc(S.name)}</h2><p class="sub">${Z("Reading since November","11 月加入")}</p></div></div></div>
+  <button class="soon" data-act="premium" style="width:100%;text-align:left"><div class="lbl"><span class="ic">${I.crown}</span><span><b>${Z("Talk to a human reader","找真人塔罗师")}</b><span class="sub">${Z("Live readings with vetted tarot readers","和认证塔罗师实时聊")}</span></span></div><span class="tag">${S.free?Z("1 free","免费 1 次"):Z("Premium","会员")}</span></button>
+  <div class="set">
+   <div class="remind"><div class="rrow"><span class="lbl"><span class="ic">${I.bell}</span><span>${Z("Daily reminder","每日提醒")}<span class="sub" style="display:block;font-size:13px">${S.remind?Z("Every day at ","每天 ")+L(TIMES[S.time]):Z("Off","已关闭")}</span></span></span><button class="sw" role="switch" aria-checked="${S.remind}" data-act="remind" aria-label="${Z("Daily reminder","每日提醒")}"></button></div>${S.remind?`<div class="times">${TIMES.map((t,i)=>`<button data-time="${i}" aria-pressed="${S.time===i}">${L(t)}</button>`).join("")}</div>`:""}</div>
+   <div><span class="lbl"><span class="ic">${I.tone}</span>${Z("Tone","语气")}</span><span class="seg">${Object.keys(TONE).map(t=>`<button data-tone="${t}" aria-pressed="${S.tone===t}">${L(TONEN[t])}</button>`).join("")}</span></div>
+   <button data-act="safety"><span class="lbl"><span class="ic">${I.shield}</span>${Z("About readings and safety","关于解读与安全")}</span>${chev}</button>
+   <button data-act="replay"><span class="lbl"><span class="ic">${I.replay}</span>${Z("Replay onboarding","重新走一遍引导")}</span>${chev}</button>
+   <button data-act="lang"><span class="lbl"><span class="ic">${I.globe}</span>${Z("Language","语言")}</span><small>${LANGS[S.lang][0]} ›</small></button>
+  </div>`;
+}
+/* sheets */
+const shareBtns=()=>`<div class="share"><button data-toast="${Z("Opens Instagram Stories with the card","打开 Instagram 快拍并附上卡片")}">${I.story}${Z("Stories","快拍")}</button><button data-toast="${Z("Saved to Photos","已保存到相册")}">${I.save}${Z("Save image","保存图片")}</button><button data-act="copy">${I.link}${Z("Copy link","复制链接")}</button></div>`;
+function storyHtml(){const [a,b,fn]=S.storyArgs,F=FR(fn);
+  return `<div class="story"><span class="pill" style="background:#ffffff33;color:#fff">${Z("Mirrorly duo","Mirrorly 搭档")}</span><div class="names">${esc(S.name)} × ${esc(fn)}</div><div class="pair">${face(a)}${face(b)}</div><div style="font-size:14px">${Z("Bond card","羁绊牌")}: <b>${F&&F.bond!==null?esc(N(F.bond)):""}</b></div><div class="score" style="font-size:44px">${F?F.ck:0}</div><span style="font-size:13px;margin-top:-6px">${Z("check-ins together","次一起打卡")}</span><q>${esc(L(TRY[(a*3+b)%5]))}</q><div class="foot">${Z("Find your bond card with a friend","和朋友一起抽出你们的羁绊牌")}<br>mirrorly.app/pair</div></div>${shareBtns()}`}
+function soloHtml(){const R=reading();return `<div class="story"><span class="pill" style="background:#ffffff33;color:#fff">${Z(`${esc(S.name)}'s reading today`,`${esc(S.name)} 的今日占卜`)}</span><div class="trio">${S.draw.cards.map(d=>face(d.i,"",d.rev)).join("")}</div><div class="names" style="font-size:22px">${S.topic==="others"?esc(L(R.th.lab)):L(TOPIC[S.topic])}</div><q>${esc(R.sum)}</q><div class="foot">${Z("Pull yours, then pull in a friend.","抽一组你的牌，再拉上一个朋友。")}<br>mirrorly.app</div></div>${shareBtns()}`}
+function friendHtml(){const P=S.pair,f=esc(P.f),url=`mirrorly.app/pair/${esc(S.name.toLowerCase())}-7Q2`;
+  if(P.fdone)return `<p class="sub">${Z(`${f}'s screen`,`${f} 的手机画面`)}</p><div class="browser"><div class="bar">Safari<span>${url}</span></div><div class="bd"><h4>${Z("You drew ","你抽到了 ")}${esc(N(P.fr))}</h4><div class="pair" style="justify-content:center;margin:14px 0">${face(P.fr)}</div><p style="margin:0 0 10px;font-size:14.5px">${Z(`Sent to ${esc(S.name)}. Your reading and today's task are ready for both of you.`,`已发送给 ${esc(S.name)}。你们的解读和今日任务已经准备好了。`)}</p><div style="background:#e9e4f3;border-radius:14px;padding:12px;font-size:14px"><b>${Z("Keep your check-ins going","继续一起打卡")}</b><br>${Z("Get Mirrorly to save your bond card and streak.","下载 Mirrorly，保存你们的羁绊牌和打卡记录。")}</div></div></div><button class="btn" data-act="friendDone">${Z(`Back to ${esc(S.name)}'s phone`,`回到 ${esc(S.name)} 的手机`)}</button>`;
+  return `<p class="sub">${Z(`This is what ${f} sees after tapping the link`,`${f} 点开链接后看到的页面`)}</p><div class="browser"><div class="bar">Safari<span>${url}</span></div><div class="bd"><h4>${Z(`${esc(S.name)} wants to read the cards with you`,`${esc(S.name)} 想和你一起抽牌`)}</h4><p style="margin:0;font-size:14.5px">${Z(`${esc(S.name)} drew ${esc(N(myCard()))}. Pick yours and get a task to do together. No app or account needed.`,`${esc(S.name)} 抽到了「${esc(N(myCard()))}」。抽一张你的牌，领取今天的互动任务。不用下载，也不用注册。`)}</p>${fan("friendPick",3,46)}</div></div>`}
+function entryHtml(){const e=S.J[S.entry];return `<div class="flip on glow" style="width:130px;height:216px;flex:none"><div class="in">${back()}${face(e.c,"face",e.rev)}</div></div><h2 style="text-align:center;margin-top:14px;font-size:28px">${esc(N(e.c))}</h2><p class="sub" style="text-align:center">${esc(L(e.when))} · ${esc(L(e.kind))}${e.rev?" · "+Z("Reversed","逆位"):""}</p>
+  <div class="card"><div class="ai">${I.spark}<span class="hl">${Z("Reading","解读")}</span></div><p style="margin:4px 0 0">${esc(L(e.text))}</p></div>
+  <label class="field" for="note">${Z("Your note","我的笔记")}<textarea id="note" rows="3" maxlength="200" placeholder="${Z("How did the day actually go?","这天实际过得怎么样？")}">${esc(L(e.note))}</textarea></label>
+  <button class="btn" data-act="saveNote">${Z("Save note","保存笔记")}</button>`}
+function premiumHtml(){return (S.free>0?`<div class="card" style="background:var(--grad);color:#fff;margin-top:6px"><b>${Z(`You have ${S.free} free session`,`你有 ${S.free} 次免费解读`)}</b><p style="margin:4px 0 0;font-size:14.5px">${Z("Earned with 14 check-ins together.","来自 14 次合牌打卡奖励。")}</p><button class="btn ghost" style="background:#fff" data-act="useFree">${Z("Use free session","使用免费解读")}</button></div>`:"")+`<div style="text-align:center;margin-top:10px"><span style="display:inline-grid;width:72px;height:72px;border-radius:24px;background:var(--s1);place-items:center">${I.crown.replace('viewBox','width="40" height="40" viewBox')}</span><h2 style="margin-top:14px">${Z(`Talk to a <span class="hl">real reader</span>`,`找<span class="hl">真人塔罗师</span>`)}</h2><p class="sub" style="margin-top:8px">${Z("When you want more than a daily card: a live chat with a vetted tarot reader.","想聊得更深时，可以和认证塔罗师实时对话。")}</p></div>
+  <div class="card"><div class="box" style="border:0;margin:0;padding:0"><b>${Z("How it works","怎么用")}</b>${Z("Pick a reader, share your question and spread, chat live.","选一位塔罗师，分享你的问题和牌阵，实时聊天。")}</div><div class="box"><b>${Z("Planned price","计划价格")}</b>${Z("$3.99 for 10 minutes, first 3 minutes free","10 分钟 3.99 美元，前 3 分钟免费")}</div><div class="box"><b>${Z("Readers","塔罗师")}</b>${Z("Reviewed for experience and tone before they join","入驻前审核经验和沟通风格")}</div></div>
+  <button class="btn" data-act="waitlist">${S.wait?Z("You're on the waitlist","已加入等候名单"):Z("Join the waitlist","加入等候名单")}</button><p class="note" style="text-align:center">${Z("Planned for after launch. Joining tells us you want it.","计划在上线后推出，你的报名能帮我们判断需求。")}</p>`}
+function safetyHtml(){return `<h2 style="margin-top:8px">${Z(`About <span class="hl">readings</span>`,`关于<span class="hl">解读</span>`)}</h2>
+  <div class="card"><div class="box" style="border:0;margin:0;padding:0"><b>${Z("Where readings come from","解读从哪里来")}</b>${Z("Every card meaning, upright and reversed, is written by tarot readers. AI adapts the wording to your question and tone. It never invents a new meaning.","每张牌的正位和逆位含义都由塔罗师撰写，AI 只根据你的问题和语气调整表达，不会编造新的含义。")}</div>
+  <div class="box"><b>${Z("What readings are for","解读的用途")}</b>${Z("Reflection, comfort and fun with friends. Not medical, legal or financial advice, and never a prediction that something bad will happen.","用于自我反思、情绪陪伴和与朋友互动，不构成医疗、法律或财务建议，也不会预言坏事发生。")}</div>
+  <div class="box"><b>${Z("Pair readings","合牌")}</b>${Z("We talk about what you can do together, never about who is wrong for whom.","我们只讲你们可以一起做什么，不评判谁配不上谁。")}</div>
+  <div class="box"><b>${Z("If you're struggling","如果你正经历困难")}</b>${Z("If what you type touches on self-harm or crisis, Mirrorly pauses the reading and shows local support lines.","如果你输入的内容涉及自伤或危机，Mirrorly 会暂停解读，并显示当地的求助热线。")}</div></div>`}
+function langHtml(){return `<h2 style="margin-top:8px"><span class="hl">${Z("Language","语言")}</span></h2><div class="card lang">${LANGS.map((l,i)=>`<button data-lang="${i}"><span>${l[0]}<span class="sub" style="display:block;font-size:13px">${l[1]}</span></span>${S.lang===i?'<span class="ck">✓</span>':""}</button>`).join("")}</div><p class="note">${Z("This demo is translated into English and Simplified Chinese. Other languages show English.","本演示支持英文和简体中文，其他语言暂时显示英文。")}</p>`}
+function duoHtml(){const f=S.friends[S.duo],hist=S.pairs.filter(p=>p.f===f.n);
+  return `<div style="text-align:center">${f.bond!==null?`<div class="flip on glow" style="width:120px;height:200px"><div class="in">${back()}${face(f.bond,"face")}</div></div>`:`<div style="width:120px;margin:0 auto">${back()}</div>`}<p class="sub" style="margin-top:10px">${f.bond!==null?Z("Your bond card · since ","你们的羁绊牌 · 始于 ")+esc(f.since):Z("Your bond card is drawn on your first reading together","第一次合牌时会抽出你们的羁绊牌")}</p><h2 style="margin-top:4px">${Z("You","你")} & <span class="hl">${esc(f.n)}</span></h2></div>
+  <div class="card"><div class="fhead"><b>${Z(f.ck+" check-ins together","一起打卡 "+f.ck+" 次")}</b><small>${f.on?Z("Drew today","今天已抽牌"):Z("Not drawn today","今天还没抽")}</small></div>${prog(f)}</div>
+  <div class="card"><b>${Z("Rewards","奖励")}</b>${REW.map(r=>`<div class="rw${f.ck>=r.n?" got":""}"><span class="rn">${f.ck>=r.n?I.check:r.n}</span><span><b>${L(r.t)}</b><span class="sub">${Z(r.n+" check-ins","打卡 "+r.n+" 次")} · ${L(r.d)}</span></span></div>`).join("")}</div>
+  ${hist.length?`<div class="sec"><h4>${Z("Past readings together","合牌记录")}</h4></div>${hist.map(p=>`<button class="item" data-open-pair="${S.pairs.indexOf(p)}"><span class="pair" style="width:84px">${face(p.a,"mini")}${face(p.b,"mini")}</span><span><b>${esc(N(p.a))} + ${esc(N(p.b))}</b><span>${esc(L(p.when))}</span></span>${chev}</button>`).join("")}`:""}
+  <button class="btn lime" data-act="duoRead">${Z("Read with ","今天和 ")}${esc(f.n)}${Z(" today"," 合牌")}</button>`}
+function rewardHtml(){const r=S.reward;return `<div style="text-align:center;margin-top:30px"><div class="trophy">${I.crown.replace('viewBox','width="56" height="56" viewBox')}</div><p class="sub" style="margin-top:18px">${Z(`${r.n} check-ins with ${esc(r.f)}`,`和 ${esc(r.f)} 打卡 ${r.n} 次`)}</p><h2 style="margin-top:6px">${Z("Unlocked:","解锁：")}<br><span class="hl">${L(r.t)}</span></h2><p class="sub" style="margin-top:10px">${L(r.d)} ${Z(esc(r.f)+" gets it too.",esc(r.f)+" 也会获得。")}</p></div>
+  ${r.n===14?`<button class="btn" data-act="premium">${Z("Use my free session","使用免费解读")}</button>`:`<button class="btn" data-act="close">${Z("Nice","太好了")}</button>`}<button class="btn ghost" data-act="shareReward">${Z("Tell ","告诉 ")}${esc(r.f)}</button>`}
+const SH={duo:duoHtml,reward:rewardHtml,lang:langHtml,solo:soloHtml,story:storyHtml,friend:friendHtml,entry:entryHtml,premium:premiumHtml,safety:safetyHtml};
+function openSheet(n){S.sheet=n;renderSheet();const s=$("sheet");s.classList.add("open");s.scrollTop=0}
+function renderSheet(){if(!S.sheet)return;$("sheet").innerHTML=`<button class="x" data-act="close" aria-label="${Z("Close","关闭")}">×</button>`+SH[S.sheet]()}
+function closeSheet(){$("sheet").classList.remove("open");const was=S.sheet;S.sheet=null;if(was==="friend"&&S.pair&&S.pair.step===2)setTimeout(()=>{if(S.pair&&S.pair.step===2)step()},900)}
+/* onboarding (only from Me) */
+function onb(){const o=$("onb");if(S.onb>2){o.style.display="none";return}o.style.display="flex";
+  const dots=`<div class="dots">${[0,1,2].map(i=>`<i class="${i===S.onb?"on":""}"></i>`).join("")}</div>`;
+  if(S.onb===0)o.innerHTML=`<div class="art"><div class="orb"></div><div class="pair glow" style="transform:scale(1.6)">${face(19)}${face(17)}</div></div><h1 class="big">${Z(`Pull a card.<br><span class="hl">Pull in a friend.</span>`,`抽一张牌，<br><span class="hl">拉一个朋友。</span>`)}</h1><p class="sub">${Z("Daily tarot readings you can share and read together.","可以分享、可以一起抽的每日塔罗。")}</p><button class="btn" data-act="onbNext">${Z("Get started","开始")}</button>${dots}`;
+  if(S.onb===1)o.innerHTML=`<h1 class="big" style="font-size:36px">${Z(`What should we <span class="hl">call you?</span>`,`我们该怎么<span class="hl">称呼你？</span>`)}</h1><label class="field" for="oname">${Z("Your first name","你的名字")}<input id="oname" value="${esc(S.name)}" maxlength="16" autocomplete="off"></label><div style="flex:1"></div><button class="btn" data-act="onbNext">${Z("Continue","继续")}</button>${dots}`;
+  if(S.onb===2)o.innerHTML=`<div class="art"><div class="orb"></div><div style="position:relative;display:grid;gap:10px;width:100%"><div class="push on" style="position:static"><span class="appic">${I.sparkW}</span><span><small>8:00</small><b>${Z("Your fortune is ready","今日运势已更新")}</b>${Z("Mia already drew hers. Pull yours and compare.","Mia 已经抽了，快来抽你的。")}</span></div><div class="push on" style="position:static;opacity:.6"><span class="appic">${I.sparkW}</span><span><small>${Z("Yesterday","昨天")}</small><b>${Z("Jo checked in with you","Jo 和你一起打卡了")}</b>${Z("13 together. One more unlocks a free reader session.","已打卡 13 次，再 1 次解锁免费真人解读。")}</span></div></div></div><h1 class="big" style="font-size:36px">${Z(`Better <span class="hl">together</span>`,`一起<span class="hl">更好玩</span>`)}</h1><p class="sub">${Z("One gentle reminder a day, plus a nudge when a friend wants to read with you.","每天一条温柔的提醒，朋友想和你合牌时也会通知你。")}</p><div class="set"><div><span class="lbl"><span class="ic">${I.bell}</span>${Z("Daily reminder","每日提醒")}</span><button class="sw" role="switch" aria-checked="${S.remind}" data-act="remind" aria-label="${Z("Daily reminder","每日提醒")}"></button></div></div><button class="btn" data-act="onbDone">${Z("Start reading","开始占卜")}</button>${dots}`;
+}
+/* render */
+function tabs(){$("tabs").innerHTML=Object.keys(TABN).map(t=>`<button role="tab" data-tab="${t}" aria-selected="${S.tab===t}">${TABI[t](S.tab===t)}${L(TABN[t])}</button>`).join("")}
+function render(){$("view").innerHTML=({today,together,journal,me})[S.tab]();tabs();document.documentElement.lang=S.lang===1?"zh-CN":"en";
+  if(S.tab==="today"&&S.phase==="read"&&!S.typed)type()}
+function type(){const el=$("typed");if(!el)return;const txt=reading().intro;S.typed=true;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=txt;return}
+  let i=0;el.textContent="";const t=setInterval(()=>{i+=2;if(!document.body.contains(el)){clearInterval(t);return}el.textContent=txt.slice(0,i);if(i>=txt.length)clearInterval(t)},16)}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),2300)}
+let pt;function push(title,body){const p=$("push");p.innerHTML=`<span class="appic">${I.sparkW}</span><span><small>${Z("now","刚刚")}</small><b>${esc(title)}</b>${esc(body)}</span>`;p.classList.add("on");clearTimeout(pt);pt=setTimeout(()=>p.classList.remove("on"),4500)}
+function step(){const P=S.pair;if(!P||P.step>=4)return;P.step++;
+  if(P.step===3&&P.fr===null)P.fr=rnd(C.length,[myCard()]);
+  if(P.step===4)push(Z(`${P.f} drew a card`,`${P.f} 已抽牌`),Z("Your reading and today's task are ready. Tap to see.","你们的解读和今日任务已生成，点击查看。"));
+  if(S.tab==="together")render();
+  if(P.step===1||P.step===3)setTimeout(step,1100);
+  if(P.step===2)setTimeout(()=>{if(S.pair===P&&P.step===2&&S.sheet!=="friend")step()},6000)}
+function finishPair(){const P=S.pair;P.step=5;if(!P.logged){P.logged=true;const F=FR(P.f);if(F&&F.bond===null){F.bond=rnd(C.length);F.since=Z("today","今天");P.newBond=true}const a=myCard(),b=P.fr;S.pairs.unshift({f:P.f,a,b,when:["Today","今天"]});S.J.unshift({c:b,rev:false,when:["Today","今天"],kind:["Together · "+P.f,"合牌 · "+P.f],text:[`You bring ${C[a].mu[0]}; ${P.f} brings ${C[b].mu[0]}. ${TOG[(a+b)%5][0]}`,`你带来「${C[a].mu[1]}」，${P.f} 带来「${C[b].mu[1]}」。${TOG[(a+b)%5][1]}`],note:""});if(F)F.on=true}}
+function newDraw(){const a=rnd(C.length),b=rnd(C.length,[a]),c=rnd(C.length,[a,b]);return {cards:[a,b,c].map(i=>({i,rev:Math.random()<0.3})),shown:0}}
+document.addEventListener("input",e=>{if(e.target.id==="worry")S.worry=e.target.value});
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab],[data-topic],[data-act],[data-toast],[data-felt],[data-tone],[data-pick-friend],[data-open-pair],[data-entry],[data-lang],[data-duo],[data-time]");if(!t)return;
+  const d=t.dataset;
+  if(d.tab){S.tab=d.tab;if(S.sheet)closeSheet();render();$("view").scrollTop=0;return}
+  if(d.topic){S.topic=d.topic;render();if(d.topic==="others"){const w=$("worry");if(w)w.focus()}return}
+  if(d.toast){toast(d.toast);return}
+  if(d.felt){S.felt=d.felt;render();toast(d.felt==="yes"?Z("Glad it landed. We'll keep readings like this.","很高兴有共鸣，我们会多给你这样的解读。"):Z("Thanks. We'll adjust future readings.","谢谢反馈，之后的解读会调整。"));return}
+  if(d.tone){S.tone=d.tone;render();toast(Z(`Readings will sound ${d.tone.toLowerCase()}`,`解读语气已改为「${L(TONEN[d.tone])}」`));return}
+  if(d.pickFriend){S.sel=+d.pickFriend;render();return}
+  if(d.openPair){const p=S.pairs[+d.openPair];S.storyArgs=[p.a,p.b,p.f];openSheet("story");return}
+  if(d.lang){S.lang=+d.lang;renderSheet();render();onb();toast(Z("Language set to ","语言已切换为")+LANGS[S.lang][0]);return}
+  if(d.time){S.time=+d.time;render();toast(Z("Reminder set for ","提醒时间改为")+L(TIMES[S.time]));return}
+  if(d.duo){S.duo=+d.duo;openSheet("duo");return}
+  if(d.entry){S.entry=+d.entry;openSheet("entry");return}
+  const a=d.act;
+  if(a==="onbNext"){if(S.onb===1){const n=$("oname");S.name=(n&&n.value.trim())||"Ava"}S.onb++;onb()}
+  else if(a==="onbDone"){S.onb=3;onb();render();toast(Z("Welcome, ","欢迎你，")+S.name)}
+  else if(a==="replay"){S.onb=0;onb()}
+  else if(a==="shuffle"){if(S.topic==="others"&&!S.worry.trim()){toast(Z("Tell the cards what's on your mind first","先写下你的烦恼吧"));const w=$("worry");if(w)w.focus();return}S.phase="shuffle";render();setTimeout(()=>{S.phase="cut";render()},1000)}
+  else if(a==="cut"){t.classList.add("chosen");setTimeout(()=>{S.phase="pick";S.picked=[];render()},450)}
+  else if(a==="pick"){const k=+d.k;if(S.picked.includes(k))return;S.picked.push(k);if(S.picked.length===3){render();setTimeout(()=>{S.draw=newDraw();S.phase="reveal";S.typed=false;S.saved=false;S.felt=null;render()},500)}else render()}
+  else if(a==="reveal"){const D=S.draw;if(S.phase!=="reveal")return;D.shown++;const flips=document.querySelectorAll(".slots .flip");render();const fl=document.querySelectorAll(".slots .flip")[D.shown-1];if(fl){fl.classList.remove("on");requestAnimationFrame(()=>requestAnimationFrame(()=>fl.classList.add("on")))}if(D.shown===3)setTimeout(()=>{S.phase="read";render()},900)}
+  else if(a==="save"){if(!S.saved){S.saved=true;const D=S.draw;const lab=S.topic==="others"?detect(S.worry).lab:TOPIC[S.topic];S.J.unshift({c:D.cards[0].i,rev:D.cards[0].rev,when:["Today","今天"],kind:["Daily · "+lab[0],"每日 · "+lab[1]],text:both(()=>{const R=reading();return R.rows[0]+" "+R.sum}),note:""})}render();toast(Z("Saved to your journal","已保存到日记"))}
+  else if(a==="shareSolo")openSheet("solo");
+  else if(a==="goTogether"){S.tab="together";if(!S.pair)S.pair={f:S.friends[S.sel].n,step:0,fr:null,isNew:false};render();$("view").scrollTop=0}
+  else if(a==="goToday"){S.tab="today";render()}
+  else if(a==="reset"){Object.assign(S,{phase:"idle",draw:null,picked:[],typed:false,saved:false,felt:null,pair:null});render();$("view").scrollTop=0}
+  else if(a==="newFriend"){S.pair={f:"Sam",step:0,fr:null,isNew:true};render()}
+  else if(a==="startPair"){S.pair={f:S.friends[S.sel].n,step:0,fr:null,isNew:false};render()}
+  else if(a==="cancelPair"){S.pair=null;render()}
+  else if(a==="invite"){const n=$("fname");if(n)S.pair.f=n.value.trim()||"Sam";if(S.pair.isNew&&!FR(S.pair.f)){S.friends.push({n:S.pair.f,c:S.friends.length,on:false,bond:null,ck:0,since:""});S.sel=S.friends.length-1}step()}
+  else if(a==="asFriend")openSheet("friend");
+  else if(a==="friendPick"){S.pair.fr=rnd(C.length,[myCard()]);S.pair.fdone=true;renderSheet()}
+  else if(a==="friendDone"){S.pair.step=3;closeSheet();step()}
+  else if(a==="pushOpen"){$("push").classList.remove("on");if(S.pair&&S.pair.step>=4){finishPair();S.tab="together";if(S.sheet)closeSheet();render();$("view").scrollTop=0}}
+  else if(a==="result"){finishPair();render();$("view").scrollTop=0}
+  else if(a==="checkin"){const F=FR(S.pair.f);F.ck++;S.pair.checked=true;render();const r=REW.find(x=>x.n===F.ck);if(r){S.reward={...r,f:F.n};if(r.n===14)S.free++;setTimeout(()=>openSheet("reward"),500)}else toast(Z(`${F.n} checked in too. ${F.ck} together!`,`${F.n} 也打卡了，你们已经一起打卡 ${F.ck} 次！`))}
+  else if(a==="story"){S.storyArgs=[myCard(),S.pair.fr,S.pair.f];openSheet("story")}
+  else if(a==="donePair"){S.pair=null;render();$("view").scrollTop=0}
+  else if(a==="duoRead"){const i=S.duo;closeSheet();S.sel=i;S.pair={f:S.friends[i].n,step:0,fr:null,isNew:false};S.tab="together";render();$("view").scrollTop=0}
+  else if(a==="shareReward")toast(Z("Sent to ","已发送给 ")+S.reward.f)
+  else if(a==="groupWait"){S.groupWait=true;render();toast(Z("We'll tell you when group readings open","多人合牌上线时会通知你"))}
+  else if(a==="saveNote"){S.J[S.entry].note=$("note").value.trim();closeSheet();render();toast(Z("Note saved","笔记已保存"))}
+  else if(a==="premium")openSheet("premium");
+  else if(a==="useFree"){S.free--;renderSheet();render();toast(Z("Matching you with a reader (demo)","正在为你匹配塔罗师（演示）"))}
+  else if(a==="waitlist"){S.wait=true;renderSheet();toast(Z("You're on the waitlist","已加入等候名单"))}
+  else if(a==="safety")openSheet("safety");
+  else if(a==="lang")openSheet("lang");
+  else if(a==="remind"){S.remind=!S.remind;if(S.onb>2)render();else onb();toast(S.remind?Z("Daily reminder on","每日提醒已开启"):Z("Daily reminder off","每日提醒已关闭"))}
+  else if(a==="time"){S.time=(S.time+1)%3;render();toast(Z("Reminder moved to ","提醒时间改为")+L(TIMES[S.time]))}
+  else if(a==="copy"){const u="https://mirrorly.app/pair/"+S.name.toLowerCase()+"-7Q2";try{navigator.clipboard.writeText(u).then(()=>toast(Z("Link copied","链接已复制")),()=>toast(u))}catch(_){toast(u)}}
+  else if(a==="close")closeSheet();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.sheet)closeSheet()});
+const clk=()=>{const d=new Date();$("clock").textContent=d.getHours()+":"+String(d.getMinutes()).padStart(2,"0")};clk();setInterval(clk,30000);
+render();onb();
+}
+</script>
+</body>
+</html>
